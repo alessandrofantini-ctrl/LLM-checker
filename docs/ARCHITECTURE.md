@@ -64,6 +64,7 @@ Browser (index.html)
 | [0003](adr/0003-single-html-no-bundler.md) | Frontend single HTML file senza bundler né framework |
 | [0004](adr/0004-vertical-slice-architecture.md) | Logica testabile organizzata in slice per dominio, non per tipo |
 | [0005](adr/0005-vitest-zero-config-testing.md) | Vitest zero-config come framework di test |
+| [0006](adr/0006-switch-internal-provider-to-openai.md) | Traffico interno su GPT-4o finché ANTHROPIC_API_KEY non è configurata (temporaneo) |
 
 ---
 

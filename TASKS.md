@@ -27,8 +27,15 @@ _(nessuno)_
 - [x] TASK-006 — Competitor discovery e calcolo KPI
   Contesto: ogni risposta LLM viene analizzata per estrarre competitor e
   determinare se il brand è menzionato/in prima posizione.
-  Decisione: chiamata separata a /api/anthropic per estrazione competitor,
-  così il modello estrattore è indipendente dal modello analizzatore.
+  Decisione: chiamata separata a /api/openai per estrazione competitor
+  (sostituisce /api/anthropic — vedi TASK-009).
+
+- [x] TASK-009 — Switch provider interno da Anthropic a OpenAI
+  Contesto: ANTHROPIC_API_KEY non configurata su Vercel nella fase attuale.
+  Decisione: tutto il traffico interno (analisi sito, generazione query,
+  estrazione competitor) passa da /api/openai con GPT-4o.
+  Claude e Gemini mostrati come "coming soon" nell'UI finché le key non vengono aggiunte.
+  → vedi ADR-0006
 
 ## Backlog
 
@@ -39,3 +46,10 @@ _(nessuno)_
 - [ ] TASK-008 — Cache risposte LLM con Vercel KV
   Contesto: query identiche su brand diversi potrebbero riciclare risposte cached.
   Decisione: da implementare quando i volumi saranno noti.
+
+- [ ] TASK-010 — Abilitare Claude (aggiungere ANTHROPIC_API_KEY su Vercel)
+  Contesto: proxy /api/anthropic già presente e funzionante, restituisce 503 se la key manca.
+  Basta aggiungere la variabile su Vercel — zero modifiche al codice.
+
+- [ ] TASK-011 — Abilitare Gemini (aggiungere GEMINI_API_KEY su Vercel)
+  Contesto: stesso meccanismo di TASK-010.

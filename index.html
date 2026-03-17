@@ -181,6 +181,19 @@
       background: #e8f7f2;
       color: #1D9E75;
     }
+    .llm-toggle.coming-soon {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .soon-tag {
+      font-size: 10px;
+      background: #e0e0e0;
+      color: #888;
+      border-radius: 10px;
+      padding: 1px 6px;
+      margin-left: 4px;
+      font-weight: 400;
+    }
 
     /* ── Query checklist ── */
     .query-list {
@@ -434,7 +447,7 @@
       </div>
 
       <div id="analyzeSpinner" class="hidden">
-        <span class="spinner"></span> Visito il sito con Claude…
+        <span class="spinner"></span> Analizzo il sito con GPT-4o…
       </div>
       <div id="analyzeError" class="error-msg hidden"></div>
 
@@ -492,9 +505,9 @@
       <h2>Modelli LLM</h2>
       <p class="card-subtitle">Scegli quali AI interrogare. Puoi selezionarne più di uno.</p>
       <div class="llm-toggles">
-        <div class="llm-toggle active" data-llm="claude" onclick="toggleLLM(this)">🟢 Claude</div>
         <div class="llm-toggle active" data-llm="chatgpt" onclick="toggleLLM(this)">🔵 ChatGPT</div>
-        <div class="llm-toggle active" data-llm="gemini" onclick="toggleLLM(this)">🟣 Gemini</div>
+        <div class="llm-toggle coming-soon" data-llm="claude" title="Aggiungi ANTHROPIC_API_KEY su Vercel per abilitare">🟢 Claude <span class="soon-tag">presto</span></div>
+        <div class="llm-toggle coming-soon" data-llm="gemini" title="Aggiungi GEMINI_API_KEY su Vercel per abilitare">🟣 Gemini <span class="soon-tag">presto</span></div>
       </div>
 
       <div style="display:flex; justify-content:flex-end;">
@@ -557,7 +570,10 @@ const state = {
   sector: '',
   description: '',
   queries: [],       // [{ text, selected }]
-  activeLLMs: new Set(['claude', 'chatgpt', 'gemini']),
+  // WHY: solo chatgpt attivo di default perché ANTHROPIC_API_KEY e GEMINI_API_KEY
+  // non sono ancora configurate su Vercel. Claude e Gemini mostrati come "presto"
+  // nell'UI finché le key non vengono aggiunte (vedi TASK-010, TASK-011).
+  activeLLMs: new Set(['chatgpt']),
   results: [],       // [{ query, llm, text, competitors, status }]
 };
 
@@ -605,28 +621,15 @@ async function analyzeSite() {
   hide('extractedFields');
 
   try {
-    const body = {
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1000,
-      tools: [{ type: 'web_search', name: 'web_search' }],
-      messages: [{
-        role: 'user',
-        content: `Visita questo URL e analizza il sito: ${url}\n\nRestituisci SOLO un oggetto JSON valido con questa struttura:\n{"brand":"nome del brand","sector":"settore di mercato","description":"descrizione breve in 1-2 frasi","keywords":["k1","k2","k3"],"products":["p1","p2","p3"]}\n\nNessun testo aggiuntivo, solo il JSON.`,
-      }],
-    };
-
-    const res = await fetch('/api/anthropic', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || `Errore ${res.status}`);
-
-    // WHY: Claude con web_search può restituire tool_use blocks prima del testo.
-    // Cerchiamo il primo block di tipo "text" nell'array content.
-    const textBlock = data.content?.find(b => b.type === 'text');
-    const info = parseSiteAnalysis(textBlock?.text || '');
+    // WHY: usiamo GPT-4o invece di Claude+web_search perché ANTHROPIC_API_KEY
+    // non è ancora configurata su Vercel (vedi ADR-0006). GPT-4o ha conoscenza
+    // di molti siti dalla fase di training; per siti non noti i campi vengono
+    // lasciati vuoti e l'utente può compilarli manualmente.
+    const text = await callLLM('chatgpt',
+      'Sei un analista di brand e marketing. Analizza siti web e restituisci informazioni strutturate in JSON.',
+      `Analizza questo sito web basandoti sulla tua conoscenza: ${url}\n\nRestituisci SOLO un oggetto JSON valido con questa struttura:\n{"brand":"nome del brand","sector":"settore di mercato (es: SaaS, Moda, Fintech)","description":"descrizione breve in 1-2 frasi","keywords":["k1","k2","k3"],"products":["p1","p2","p3"]}\n\nSe non conosci il sito, inferisci dal dominio. Nessun testo aggiuntivo, solo il JSON.`
+    );
+    const info = parseSiteAnalysis(text);
 
     if (!info || !info.brand) {
       throw new Error('Non riesco a estrarre le informazioni dal sito. Riprova con un URL diverso.');
@@ -684,7 +687,7 @@ async function generateQueries() {
   document.getElementById('llmCard').style.display = 'none';
 
   try {
-    const text = await callLLM('claude',
+    const text = await callLLM('chatgpt',
       'Sei un esperto di SEO e content marketing. Generi query realistiche che un utente italiano farebbe a un AI assistant per trovare prodotti o servizi.',
       `Genera esattamente 12 query realistiche in italiano che un utente potrebbe fare a un AI assistant cercando soluzioni nel settore "${state.sector}".\n\nBrand da monitorare: ${state.brand}\nDescrizione: ${state.description}\n\nLe query devono essere naturali, come se l'utente stesse chattando con ChatGPT o Claude. NON includere il nome del brand nelle query (vogliamo vedere se l'AI lo menziona spontaneamente).\n\nRestituisci SOLO un array JSON di 12 stringhe, nessun testo aggiuntivo.`
     );
@@ -735,6 +738,8 @@ function updateSelectedCount() {
 }
 
 function toggleLLM(el) {
+  // WHY: i toggle "coming-soon" non sono cliccabili finché la key non è configurata.
+  if (el.classList.contains('coming-soon')) return;
   const llm = el.dataset.llm;
   if (state.activeLLMs.has(llm)) {
     if (state.activeLLMs.size === 1) return; // almeno uno attivo
@@ -802,7 +807,8 @@ Rispondi in italiano.`;
       // Se il testo è vuoto (es. safety filter Gemini), saltiamo l'estrazione.
       if (text.trim()) {
         try {
-          const compText = await callLLM('claude',
+          // WHY: usiamo chatgpt anche per l'estrazione competitor (vedi ADR-0006).
+          const compText = await callLLM('chatgpt',
             'Sei un analista di mercato. Estrai i nomi dei brand e competitor menzionati nel testo.',
             `Estrai tutti i nomi di brand/aziende/prodotti menzionati in questo testo.\nEscludi il brand "${state.brand}".\nRestituisci SOLO un array JSON di stringhe con i nomi trovati. Se non ci sono competitor, restituisci [].\n\nTesto:\n${text.slice(0, 2000)}`
           );
@@ -1217,7 +1223,7 @@ function loadScript(src) {
 function resetApp() {
   state.url = ''; state.brand = ''; state.sector = '';
   state.description = ''; state.queries = []; state.results = [];
-  state.activeLLMs = new Set(['claude', 'chatgpt', 'gemini']);
+  state.activeLLMs = new Set(['chatgpt']);
   document.getElementById('urlInput').value = '';
   hide('extractedFields');
   hide('analyzeError');
