@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Brand Monitor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #1a1a1a;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-logo {
+      width: 32px; height: 32px;
+      background: #1D9E75;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header h1 {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    /* ── Step indicator ── */
+    .steps-bar {
+      background: #fff;
+      border-bottom: 0.5px solid #e0e0e0;
+      padding: 0 24px;
+      display: flex;
+      gap: 0;
+    }
+    .step-tab {
+      padding: 14px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #999;
+      border-bottom: 2px solid transparent;
+      cursor: default;
+      white-space: nowrap;
+    }
+    .step-tab.active {
+      color: #1D9E75;
+      border-bottom-color: #1D9E75;
+    }
+    .step-tab.done {
+      color: #555;
+    }
+
+    /* ── Main container ── */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #fff;
+      border: 0.5px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #1a1a1a;
+    }
+    .card-subtitle {
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 20px;
+    }
+
+    /* ── Forms ── */
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 0.5px solid #d0d0d0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fafafa;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: #1D9E75;
+      background: #fff;
+    }
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+    .input-row > div { flex: 1; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #1D9E75; color: #fff; }
+    .btn-secondary { background: #f0f0ee; color: #333; }
+    .btn-coral { background: #D85A30; color: #fff; }
+    .btn-outline {
+      background: transparent;
+      border: 0.5px solid #d0d0d0;
+      color: #555;
+    }
+
+    /* ── Tags / badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-green { background: #e8f7f2; color: #1D9E75; }
+    .badge-purple { background: #efeefc; color: #7F77DD; }
+    .badge-coral { background: #fceee9; color: #D85A30; }
+    .badge-gray { background: #f0f0ee; color: #666; }
+
+    /* ── LLM toggles ── */
+    .llm-toggles {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .llm-toggle {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1.5px solid #e0e0e0;
+      background: #fff;
+      color: #777;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .llm-toggle.active {
+      border-color: #1D9E75;
+      background: #e8f7f2;
+      color: #1D9E75;
+    }
+
+    /* ── Query checklist ── */
+    .query-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .query-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 0.5px solid #e8e8e8;
+      border-radius: 8px;
+      background: #fafafa;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .query-item:hover { background: #f0f0ee; }
+    .query-item input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: #1D9E75;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .query-item span {
+      font-size: 13px;
+      color: #333;
+      flex: 1;
+    }
+
+    /* ── Progress ── */
+    .progress-wrap {
+      margin: 16px 0;
+    }
+    .progress-label {
+      font-size: 12px;
+      color: #777;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .progress-bar-bg {
+      height: 6px;
+      background: #e8e8e8;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #1D9E75;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    /* ── Metrics cards ── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 640px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-card {
+      background: #fff;
+      border: 0.5px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .metric-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1a1a1a;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Competitor chart ── */
+    .chart-wrap { margin-bottom: 24px; }
+    .chart-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .chart-bar-label {
+      width: 120px;
+      font-size: 13px;
+      color: #333;
+      text-align: right;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chart-bar-track {
+      flex: 1;
+      height: 28px;
+      background: #f0f0ee;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .chart-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      padding-left: 8px;
+      font-size: 12px;
+      color: #fff;
+      font-weight: 600;
+      transition: width 0.5s ease;
+    }
+    .bar-brand { background: #1D9E75; }
+    .bar-competitor { background: #7F77DD; }
+
+    /* ── Response list ── */
+    .response-list { display: flex; flex-direction: column; gap: 10px; }
+    .response-item {
+      border: 0.5px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
+    }
+    .response-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .response-query {
+      font-size: 13px;
+      color: #555;
+      flex: 1;
+      min-width: 0;
+    }
+    .response-snippet {
+      font-size: 13px;
+      color: #444;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .brand-highlight {
+      background: #e8f7f2;
+      color: #1D9E75;
+      border-radius: 3px;
+      padding: 0 2px;
+      font-weight: 600;
+    }
+
+    /* ── Results action bar ── */
+    .results-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Utility ── */
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid #e0e0e0;
+      border-top-color: #1D9E75;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-msg {
+      background: #fceee9;
+      color: #D85A30;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .add-query-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .add-query-row input { flex: 1; }
+    .select-all-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #555;
+    }
+    .select-all-row a {
+      color: #1D9E75;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .select-all-row a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-logo">📊</div>
+  <h1>LLM Brand Monitor</h1>
+</div>
+
+<!-- ── Step indicator ── -->
+<div class="steps-bar" id="stepsBar">
+  <div class="step-tab active" id="stepTab1">1. Analisi sito</div>
+  <div class="step-tab" id="stepTab2">2. Selezione query</div>
+  <div class="step-tab" id="stepTab3">3. Analisi in corso</div>
+  <div class="step-tab" id="stepTab4">4. Risultati</div>
+</div>
+
+<!-- ── Main ── -->
+<div class="container">
+
+  <!-- ════ STEP 1: Site analysis ════ -->
+  <div id="step1">
+    <div class="card">
+      <h2>Analizza il tuo brand</h2>
+      <p class="card-subtitle">Inserisci l'URL del sito. Claude visiterà la pagina ed estrarrà automaticamente brand, settore e keywords.</p>
+
+      <div class="input-row">
+        <div>
+          <label for="urlInput">URL del sito</label>
+          <input type="url" id="urlInput" placeholder="https://example.com" />
+        </div>
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeSite()">Analizza</button>
+      </div>
+
+      <div id="analyzeSpinner" class="hidden">
+        <span class="spinner"></span> Visito il sito con Claude…
+      </div>
+      <div id="analyzeError" class="error-msg hidden"></div>
+
+      <!-- Extracted fields (shown after analysis) -->
+      <div id="extractedFields" class="hidden">
+        <div class="input-row mt-16">
+          <div>
+            <label for="brandInput">Brand</label>
+            <input type="text" id="brandInput" placeholder="Nome del brand" />
+          </div>
+          <div>
+            <label for="sectorInput">Settore</label>
+            <input type="text" id="sectorInput" placeholder="Es: SaaS, Moda, Fintech" />
+          </div>
+        </div>
+        <div class="mt-8">
+          <label for="descInput">Descrizione</label>
+          <input type="text" id="descInput" placeholder="Descrizione breve del brand" />
+        </div>
+        <div class="mt-16" style="display:flex; justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="goToStep2()">Genera query →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ STEP 2: Query selection ════ -->
+  <div id="step2" class="hidden">
+    <div class="card">
+      <h2>Seleziona le query</h2>
+      <p class="card-subtitle">Queste sono le query che gli utenti potrebbero fare a un AI assistant nel tuo settore. Seleziona quelle da analizzare.</p>
+
+      <div id="queriesSpinner">
+        <span class="spinner"></span> Genero le query con Claude…
+      </div>
+      <div id="queriesError" class="error-msg hidden"></div>
+
+      <div id="queriesContent" class="hidden">
+        <div class="select-all-row">
+          <span id="selectedCount">0 selezionate</span>
+          <a onclick="selectAllQueries(true)">Seleziona tutte</a>
+          <a onclick="selectAllQueries(false)">Deseleziona tutte</a>
+        </div>
+
+        <div class="query-list" id="queryList"></div>
+
+        <div class="add-query-row">
+          <input type="text" id="customQueryInput" placeholder="Aggiungi una query personalizzata…" onkeydown="if(event.key==='Enter') addCustomQuery()" />
+          <button class="btn btn-outline" onclick="addCustomQuery()">+ Aggiungi</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="llmCard" style="display:none;">
+      <h2>Modelli LLM</h2>
+      <p class="card-subtitle">Scegli quali AI interrogare. Puoi selezionarne più di uno.</p>
+      <div class="llm-toggles">
+        <div class="llm-toggle active" data-llm="claude" onclick="toggleLLM(this)">🟢 Claude</div>
+        <div class="llm-toggle active" data-llm="chatgpt" onclick="toggleLLM(this)">🔵 ChatGPT</div>
+        <div class="llm-toggle active" data-llm="gemini" onclick="toggleLLM(this)">🟣 Gemini</div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" id="startAnalysisBtn" onclick="startAnalysis()">Avvia analisi →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ STEP 3: Progress ════ -->
+  <div id="step3" class="hidden">
+    <div class="card">
+      <h2>Analisi in corso…</h2>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="progressLabel">Inizializzo…</span>
+          <span id="progressCount">0 / 0</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div id="currentQueryLabel" style="font-size:13px; color:#777; margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ════ STEP 4: Results ════ -->
+  <div id="step4" class="hidden">
+
+    <div class="results-actions">
+      <button class="btn btn-coral" onclick="exportPDF()">📄 Esporta PDF</button>
+      <button class="btn btn-secondary" onclick="resetApp()">↺ Nuova analisi</button>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <!-- Competitor chart -->
+    <div class="card">
+      <h2>Menzioni per brand</h2>
+      <div class="chart-wrap" id="competitorChart"></div>
+    </div>
+
+    <!-- Response list -->
+    <div class="card">
+      <h2>Risposte dettagliate</h2>
+      <div class="response-list" id="responseList"></div>
+    </div>
+
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+const state = {
+  url: '',
+  brand: '',
+  sector: '',
+  description: '',
+  queries: [],       // [{ text, selected }]
+  activeLLMs: new Set(['claude', 'chatgpt', 'gemini']),
+  results: [],       // [{ query, llm, text, competitors, status }]
+};
+
+// ════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════
+function showStep(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById(`step${i}`).classList.toggle('hidden', i !== n);
+    const tab = document.getElementById(`stepTab${i}`);
+    tab.className = 'step-tab' + (i === n ? ' active' : i < n ? ' done' : '');
+  });
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 1 — Site analysis
+// ════════════════════════════════════════════════════════
+
+// WHY: tutta la logica di parsing è in parseSiteAnalysis (features/site-analysis)
+// ma nel frontend single-html la reimplementiamo inline perché non abbiamo import.
+// Le funzioni features/ esistono per i test automatici; il frontend le replica.
+function parseSiteAnalysis(responseText) {
+  if (!responseText) return null;
+  const codeBlockMatch = responseText.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
+  const jsonText = codeBlockMatch ? codeBlockMatch[1] : responseText;
+  try {
+    const parsed = JSON.parse(jsonText.trim());
+    return {
+      brand: String(parsed.brand || '').trim(),
+      sector: String(parsed.sector || '').trim(),
+      description: String(parsed.description || '').trim(),
+      keywords: Array.isArray(parsed.keywords) ? parsed.keywords.map(String) : [],
+      products: Array.isArray(parsed.products) ? parsed.products.map(String) : [],
+    };
+  } catch { return null; }
+}
+
+async function analyzeSite() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { showError('analyzeError', 'Inserisci un URL valido.'); return; }
+
+  setLoading('analyzeBtn', true);
+  show('analyzeSpinner');
+  hide('analyzeError');
+  hide('extractedFields');
+
+  try {
+    const body = {
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      tools: [{ type: 'web_search', name: 'web_search' }],
+      messages: [{
+        role: 'user',
+        content: `Visita questo URL e analizza il sito: ${url}\n\nRestituisci SOLO un oggetto JSON valido con questa struttura:\n{"brand":"nome del brand","sector":"settore di mercato","description":"descrizione breve in 1-2 frasi","keywords":["k1","k2","k3"],"products":["p1","p2","p3"]}\n\nNessun testo aggiuntivo, solo il JSON.`,
+      }],
+    };
+
+    const res = await fetch('/api/anthropic', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `Errore ${res.status}`);
+
+    // WHY: Claude con web_search può restituire tool_use blocks prima del testo.
+    // Cerchiamo il primo block di tipo "text" nell'array content.
+    const textBlock = data.content?.find(b => b.type === 'text');
+    const info = parseSiteAnalysis(textBlock?.text || '');
+
+    if (!info || !info.brand) {
+      throw new Error('Non riesco a estrarre le informazioni dal sito. Riprova con un URL diverso.');
+    }
+
+    state.url = url;
+    state.brand = info.brand;
+    state.sector = info.sector;
+    state.description = info.description;
+
+    document.getElementById('brandInput').value = info.brand;
+    document.getElementById('sectorInput').value = info.sector;
+    document.getElementById('descInput').value = info.description;
+
+    show('extractedFields');
+  } catch (e) {
+    showError('analyzeError', e.message);
+  } finally {
+    setLoading('analyzeBtn', false);
+    hide('analyzeSpinner');
+  }
+}
+
+function goToStep2() {
+  state.brand = document.getElementById('brandInput').value.trim();
+  state.sector = document.getElementById('sectorInput').value.trim();
+  state.description = document.getElementById('descInput').value.trim();
+
+  if (!state.brand) { alert('Inserisci il nome del brand.'); return; }
+
+  showStep(2);
+  generateQueries();
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 2 — Query generation
+// ════════════════════════════════════════════════════════
+function parseQueryList(responseText) {
+  if (!responseText) return [];
+  const codeBlockMatch = responseText.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
+  const candidate = codeBlockMatch ? codeBlockMatch[1] : responseText;
+  try {
+    const parsed = JSON.parse(candidate.trim());
+    if (Array.isArray(parsed)) return parsed.map(String).filter(q => q.trim().length > 0);
+  } catch {}
+  return responseText.split('\n')
+    .map(l => l.replace(/^[\d]+[.)]\s*/, '').replace(/^[-*]\s*/, '').trim())
+    .filter(l => l.length > 10);
+}
+
+async function generateQueries() {
+  hide('queriesError');
+  show('queriesSpinner');
+  hide('queriesContent');
+  document.getElementById('llmCard').style.display = 'none';
+
+  try {
+    const text = await callLLM('claude',
+      'Sei un esperto di SEO e content marketing. Generi query realistiche che un utente italiano farebbe a un AI assistant per trovare prodotti o servizi.',
+      `Genera esattamente 12 query realistiche in italiano che un utente potrebbe fare a un AI assistant cercando soluzioni nel settore "${state.sector}".\n\nBrand da monitorare: ${state.brand}\nDescrizione: ${state.description}\n\nLe query devono essere naturali, come se l'utente stesse chattando con ChatGPT o Claude. NON includere il nome del brand nelle query (vogliamo vedere se l'AI lo menziona spontaneamente).\n\nRestituisci SOLO un array JSON di 12 stringhe, nessun testo aggiuntivo.`
+    );
+
+    const queries = parseQueryList(text);
+    if (queries.length === 0) throw new Error('Nessuna query generata. Riprova.');
+
+    state.queries = queries.map(q => ({ text: q, selected: true }));
+    renderQueryList();
+    show('queriesContent');
+    document.getElementById('llmCard').style.display = 'block';
+    updateSelectedCount();
+  } catch (e) {
+    showError('queriesError', e.message);
+  } finally {
+    hide('queriesSpinner');
+  }
+}
+
+function renderQueryList() {
+  const list = document.getElementById('queryList');
+  list.innerHTML = '';
+  state.queries.forEach((q, i) => {
+    const item = document.createElement('div');
+    item.className = 'query-item';
+    item.innerHTML = `<input type="checkbox" id="q${i}" ${q.selected ? 'checked' : ''} onchange="toggleQuery(${i}, this.checked)" /><label for="q${i}" style="cursor:pointer;flex:1;font-size:13px;color:#333;margin:0">${escapeHtml(q.text)}</label>`;
+    list.appendChild(item);
+  });
+}
+
+function toggleQuery(i, checked) {
+  state.queries[i].selected = checked;
+  updateSelectedCount();
+}
+
+function selectAllQueries(val) {
+  state.queries.forEach((q, i) => {
+    q.selected = val;
+    const cb = document.getElementById(`q${i}`);
+    if (cb) cb.checked = val;
+  });
+  updateSelectedCount();
+}
+
+function updateSelectedCount() {
+  const n = state.queries.filter(q => q.selected).length;
+  document.getElementById('selectedCount').textContent = `${n} selezionate`;
+}
+
+function toggleLLM(el) {
+  const llm = el.dataset.llm;
+  if (state.activeLLMs.has(llm)) {
+    if (state.activeLLMs.size === 1) return; // almeno uno attivo
+    state.activeLLMs.delete(llm);
+    el.classList.remove('active');
+  } else {
+    state.activeLLMs.add(llm);
+    el.classList.add('active');
+  }
+}
+
+function addCustomQuery() {
+  const input = document.getElementById('customQueryInput');
+  const text = input.value.trim();
+  if (!text) return;
+  state.queries.push({ text, selected: true });
+  renderQueryList();
+  updateSelectedCount();
+  input.value = '';
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 3 — Analysis
+// ════════════════════════════════════════════════════════
+async function startAnalysis() {
+  const selected = state.queries.filter(q => q.selected);
+  if (selected.length === 0) { alert('Seleziona almeno una query.'); return; }
+
+  const llms = [...state.activeLLMs];
+  const total = selected.length * llms.length;
+
+  showStep(3);
+  state.results = [];
+
+  let done = 0;
+
+  const setProgress = (label, query) => {
+    document.getElementById('progressLabel').textContent = label;
+    document.getElementById('progressCount').textContent = `${done} / ${total}`;
+    document.getElementById('progressFill').style.width = `${Math.round((done / total) * 100)}%`;
+    if (query) document.getElementById('currentQueryLabel').textContent = `"${query}"`;
+  };
+
+  setProgress('Inizio analisi…', null);
+
+  const systemPrompt = `Sei un assistente AI esperto. Rispondi alla domanda dell'utente in modo completo e utile.
+Quando menzioni brand o prodotti specifici, citali per nome.
+Rispondi in italiano.`;
+
+  for (const q of selected) {
+    for (const llm of llms) {
+      setProgress(`${llmName(llm)}…`, q.text);
+
+      let text = '';
+      let competitors = [];
+
+      try {
+        text = await callLLM(llm, systemPrompt, q.text);
+      } catch (e) {
+        text = '';
+      }
+
+      // WHY: estraiamo i competitor con una chiamata separata a Claude
+      // così il modello estrattore è indipendente dal modello che ha generato la risposta.
+      // Se il testo è vuoto (es. safety filter Gemini), saltiamo l'estrazione.
+      if (text.trim()) {
+        try {
+          const compText = await callLLM('claude',
+            'Sei un analista di mercato. Estrai i nomi dei brand e competitor menzionati nel testo.',
+            `Estrai tutti i nomi di brand/aziende/prodotti menzionati in questo testo.\nEscludi il brand "${state.brand}".\nRestituisci SOLO un array JSON di stringhe con i nomi trovati. Se non ci sono competitor, restituisci [].\n\nTesto:\n${text.slice(0, 2000)}`
+          );
+          competitors = parseCompetitors(compText, state.brand);
+        } catch {}
+      }
+
+      const status = getMentionStatus(text, state.brand, competitors);
+
+      state.results.push({ query: q.text, llm, text, competitors, status });
+      done++;
+      setProgress(`${llmName(llm)} completato`, q.text);
+    }
+  }
+
+  showStep(4);
+  renderResults();
+}
+
+// ════════════════════════════════════════════════════════
+// STEP 4 — Results
+// ════════════════════════════════════════════════════════
+function renderResults() {
+  renderMetrics();
+  renderChart();
+  renderResponseList();
+}
+
+function renderMetrics() {
+  const total = state.results.length;
+  const mentions = state.results.filter(r => r.status !== 'not_mentioned').length;
+  const first = state.results.filter(r => r.status === 'first').length;
+  const mentionRate = total ? Math.round((mentions / total) * 100) : 0;
+  const firstRate = total ? Math.round((first / total) * 100) : 0;
+
+  // Sentiment: se mention rate > 50 → Positivo, > 25 → Neutro, else → Basso
+  const sentiment = mentionRate > 50 ? 'Positivo' : mentionRate > 25 ? 'Neutro' : 'Basso';
+  const sentimentColor = mentionRate > 50 ? '#1D9E75' : mentionRate > 25 ? '#f59e0b' : '#D85A30';
+
+  const grid = document.getElementById('metricsGrid');
+  grid.innerHTML = `
+    <div class="metric-card">
+      <div class="metric-value" style="color:#1D9E75">${mentionRate}%</div>
+      <div class="metric-label">Mention rate</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" style="color:#7F77DD">${firstRate}%</div>
+      <div class="metric-label">Prima posizione</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value">${mentions}<span style="font-size:16px;color:#999">/${total}</span></div>
+      <div class="metric-label">Menzioni totali</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" style="color:${sentimentColor};font-size:20px">${sentiment}</div>
+      <div class="metric-label">Sentiment</div>
+    </div>`;
+}
+
+function renderChart() {
+  // Contiamo le menzioni per brand + competitor
+  const counts = {};
+  counts[state.brand.toLowerCase()] = 0;
+
+  state.results.forEach(r => {
+    if (r.status !== 'not_mentioned') {
+      counts[state.brand.toLowerCase()] = (counts[state.brand.toLowerCase()] || 0) + 1;
+    }
+    r.competitors.forEach(c => {
+      counts[c] = (counts[c] || 0) + 1;
+    });
+  });
+
+  const maxCount = Math.max(...Object.values(counts), 1);
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  const chart = document.getElementById('competitorChart');
+  chart.innerHTML = sorted.map(([name, count]) => {
+    const isBrand = name === state.brand.toLowerCase();
+    const pct = Math.round((count / maxCount) * 100);
+    const displayName = isBrand ? `⭐ ${state.brand}` : capitalize(name);
+    return `<div class="chart-bar-row">
+      <div class="chart-bar-label" title="${displayName}">${displayName}</div>
+      <div class="chart-bar-track">
+        <div class="chart-bar-fill ${isBrand ? 'bar-brand' : 'bar-competitor'}" style="width:${pct}%">${count}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderResponseList() {
+  const list = document.getElementById('responseList');
+  list.innerHTML = state.results.map(r => {
+    const badgeClass = r.status === 'first' ? 'badge-green' : r.status === 'mentioned' ? 'badge-purple' : 'badge-coral';
+    const badgeLabel = r.status === 'first' ? '★ Prima menzione' : r.status === 'mentioned' ? '● Menzionato' : '○ Non menzionato';
+    const llmBadge = `<span class="badge badge-gray">${llmName(r.llm)}</span>`;
+    const statusBadge = `<span class="badge ${badgeClass}">${badgeLabel}</span>`;
+    const snippet = highlightBrand(escapeHtml(r.text.slice(0, 300) + (r.text.length > 300 ? '…' : '')), state.brand);
+
+    return `<div class="response-item">
+      <div class="response-item-header">
+        ${llmBadge}
+        ${statusBadge}
+        <span class="response-query">${escapeHtml(r.query)}</span>
+      </div>
+      <div class="response-snippet">${snippet}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════
+// PDF EXPORT
+// ════════════════════════════════════════════════════════
+
+// WHY: carichiamo jsPDF lazy (solo al click) per non rallentare il caricamento
+// iniziale dell'app. La libreria è pesante (~300KB) e la maggior parte degli
+// utenti potrebbe non usare il PDF export.
+async function exportPDF() {
+  if (!window.jspdf) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210;
+  const pageH = 297;
+  const margin = 14;
+  const contentW = pageW - margin * 2;
+  let y = 0;
+
+  // Colors
+  const C = {
+    dark: [26, 26, 26],
+    green: [29, 158, 117],
+    purple: [127, 119, 221],
+    coral: [216, 90, 48],
+    gray: [120, 120, 120],
+    lightGray: [240, 240, 238],
+    white: [255, 255, 255],
+  };
+
+  // Helper: add new page if needed
+  function checkPage(neededH) {
+    if (y + neededH > pageH - 20) {
+      addFooter();
+      doc.addPage();
+      y = margin;
+    }
+  }
+
+  function addFooter() {
+    const pg = doc.internal.getNumberOfPages();
+    doc.setFontSize(9);
+    doc.setTextColor(...C.gray);
+    doc.text(`LLM Brand Monitor — Pagina ${pg}`, pageW / 2, pageH - 8, { align: 'center' });
+  }
+
+  // ── Header bar ──
+  doc.setFillColor(...C.dark);
+  doc.rect(0, 0, pageW, 28, 'F');
+  doc.setFontSize(18);
+  doc.setTextColor(...C.white);
+  doc.setFont('helvetica', 'bold');
+  doc.text('LLM Brand Monitor', margin, 17);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(180, 180, 180);
+  const date = new Date().toLocaleDateString('it-IT', { year: 'numeric', month: 'long', day: 'numeric' });
+  doc.text(date, pageW - margin, 17, { align: 'right' });
+  y = 36;
+
+  // ── Brand info ──
+  doc.setFontSize(22);
+  doc.setTextColor(...C.dark);
+  doc.setFont('helvetica', 'bold');
+  doc.text(state.brand, margin, y);
+  y += 8;
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...C.gray);
+  doc.text(`${state.sector}  ·  ${state.url}`, margin, y);
+  y += 14;
+
+  // ── Metrics ──
+  const total = state.results.length;
+  const mentions = state.results.filter(r => r.status !== 'not_mentioned').length;
+  const first = state.results.filter(r => r.status === 'first').length;
+  const mentionRate = total ? Math.round((mentions / total) * 100) : 0;
+  const firstRate = total ? Math.round((first / total) * 100) : 0;
+  const sentiment = mentionRate > 50 ? 'Positivo' : mentionRate > 25 ? 'Neutro' : 'Basso';
+
+  const metrics = [
+    { label: 'Mention rate', value: `${mentionRate}%`, color: C.green },
+    { label: 'Prima posizione', value: `${firstRate}%`, color: C.purple },
+    { label: 'Menzioni totali', value: `${mentions}/${total}`, color: C.dark },
+    { label: 'Sentiment', value: sentiment, color: mentionRate > 50 ? C.green : mentionRate > 25 ? [245, 158, 11] : C.coral },
+  ];
+
+  const cardW = (contentW - 9) / 4;
+  metrics.forEach((m, i) => {
+    const x = margin + i * (cardW + 3);
+    doc.setFillColor(...C.lightGray);
+    doc.roundedRect(x, y, cardW, 22, 2, 2, 'F');
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...m.color);
+    doc.text(m.value, x + cardW / 2, y + 11, { align: 'center' });
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...C.gray);
+    doc.text(m.label, x + cardW / 2, y + 18, { align: 'center' });
+  });
+  y += 30;
+
+  // ── Competitor chart ──
+  checkPage(60);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...C.dark);
+  doc.text('Menzioni per brand', margin, y);
+  y += 8;
+
+  const counts = {};
+  counts[state.brand.toLowerCase()] = 0;
+  state.results.forEach(r => {
+    if (r.status !== 'not_mentioned') counts[state.brand.toLowerCase()]++;
+    r.competitors.forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+  });
+
+  const maxCount = Math.max(...Object.values(counts), 1);
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const barH = 7;
+  const labelW = 40;
+  const barMaxW = contentW - labelW - 20;
+
+  sorted.forEach(([name, count]) => {
+    checkPage(barH + 4);
+    const isBrand = name === state.brand.toLowerCase();
+    const displayName = isBrand ? `★ ${state.brand}` : capitalize(name);
+    const barW = Math.max(2, (count / maxCount) * barMaxW);
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', isBrand ? 'bold' : 'normal');
+    doc.setTextColor(...C.dark);
+    doc.text(displayName.slice(0, 18), margin + labelW - 2, y + barH - 2, { align: 'right' });
+
+    doc.setFillColor(...(isBrand ? C.green : C.purple));
+    doc.roundedRect(margin + labelW + 2, y, barW, barH, 1, 1, 'F');
+
+    doc.setFontSize(8);
+    doc.setTextColor(...C.white);
+    if (barW > 10) doc.text(String(count), margin + labelW + 5, y + barH - 2);
+
+    y += barH + 3;
+  });
+  y += 8;
+
+  // ── Response table ──
+  checkPage(20);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...C.dark);
+  doc.text('Risposte dettagliate', margin, y);
+  y += 8;
+
+  state.results.forEach(r => {
+    checkPage(24);
+
+    // Row background
+    doc.setFillColor(...C.lightGray);
+    doc.roundedRect(margin, y, contentW, 20, 2, 2, 'F');
+
+    // LLM badge
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...C.gray);
+    doc.text(llmName(r.llm), margin + 2, y + 5);
+
+    // Status badge
+    const statusColor = r.status === 'first' ? C.green : r.status === 'mentioned' ? C.purple : C.coral;
+    const statusText = r.status === 'first' ? 'Prima' : r.status === 'mentioned' ? 'Menzionato' : 'Non menzionato';
+    doc.setFillColor(...statusColor);
+    doc.roundedRect(margin + 22, y + 1, 28, 5, 1, 1, 'F');
+    doc.setTextColor(...C.white);
+    doc.setFontSize(7);
+    doc.text(statusText, margin + 36, y + 5, { align: 'center' });
+
+    // Query
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...C.dark);
+    const queryLines = doc.splitTextToSize(r.query, contentW - 55);
+    doc.text(queryLines[0], margin + 53, y + 5);
+
+    // Snippet
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80, 80, 80);
+    const snippetLines = doc.splitTextToSize(r.text.slice(0, 180).replace(/\n/g, ' '), contentW - 4);
+    doc.text(snippetLines.slice(0, 2), margin + 2, y + 11);
+
+    y += 23;
+  });
+
+  addFooter();
+
+  // Save
+  const dateStr = new Date().toISOString().split('T')[0];
+  const safeBrand = state.brand.replace(/[^a-zA-Z0-9]/g, '_');
+  doc.save(`LLM_Brand_Monitor_${safeBrand}_${dateStr}.pdf`);
+}
+
+// ════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════
+
+// WHY: centralizziamo tutta la logica di routing LLM qui
+// per non duplicarla in ogni punto del codice che chiama un provider.
+async function callLLM(llm, system, user) {
+  const endpoint = llm === 'claude' ? '/api/anthropic' : llm === 'chatgpt' ? '/api/openai' : '/api/gemini';
+  const body = llm === 'claude'
+    ? { model: 'claude-sonnet-4-20250514', max_tokens: 1500, system, messages: [{ role: 'user', content: user }] }
+    : { system, user };
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+function parseCompetitors(jsonText, brand) {
+  try {
+    const cleaned = jsonText.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+    const parsed = JSON.parse(cleaned);
+    const list = Array.isArray(parsed) ? parsed : [];
+    return list.map(c => String(c).trim())
+      .filter(c => c.length > 0)
+      .filter(c => c.toLowerCase() !== brand.toLowerCase())
+      .map(c => c.toLowerCase());
+  } catch { return []; }
+}
+
+function getMentionStatus(text, brand, competitors) {
+  if (!text || !brand) return 'not_mentioned';
+  const lower = text.toLowerCase();
+  const brandLower = brand.toLowerCase();
+  if (!lower.includes(brandLower)) return 'not_mentioned';
+  const brandPos = lower.indexOf(brandLower);
+  const isFirst = !competitors || competitors.every(c => {
+    const pos = lower.indexOf(c.toLowerCase());
+    return pos === -1 || brandPos < pos;
+  });
+  return isFirst ? 'first' : 'mentioned';
+}
+
+function llmName(llm) {
+  return llm === 'claude' ? 'Claude' : llm === 'chatgpt' ? 'ChatGPT' : 'Gemini';
+}
+
+function capitalize(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function highlightBrand(escapedHtml, brand) {
+  if (!brand) return escapedHtml;
+  const escaped = escapeHtml(brand);
+  const regex = new RegExp(escaped, 'gi');
+  return escapedHtml.replace(regex, `<span class="brand-highlight">$&</span>`);
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  if (loading) btn.dataset.origText = btn.textContent;
+  btn.textContent = loading ? '…' : (btn.dataset.origText || btn.textContent);
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function resetApp() {
+  state.url = ''; state.brand = ''; state.sector = '';
+  state.description = ''; state.queries = []; state.results = [];
+  state.activeLLMs = new Set(['claude', 'chatgpt', 'gemini']);
+  document.getElementById('urlInput').value = '';
+  hide('extractedFields');
+  hide('analyzeError');
+  showStep(1);
+}
+</script>
+</body>
+</html>

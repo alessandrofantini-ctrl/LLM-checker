@@ -1,0 +1,16 @@
+{
+  "name": "llm-brand-monitor",
+  "version": "1.0.0",
+  "description": "Monitor how AI models mention a brand vs competitors",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "vercel dev"
+  },
+  "devDependencies": {
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
